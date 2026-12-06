@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINK2HTML</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#080c09;color:white;
+ font-family:Arial,sans-serif;
+ padding:20px;
+}
+.container{max-width:850px;margin:40px auto}
+header{color:#20e078;font-size:25px;font-weight:bold;margin-bottom:45px}
+h1{font-size:35px;margin-bottom:12px}
+h1 span{color:#20e078}
+p{color:#9aaba1;line-height:1.6;margin-bottom:25px}
+.panel{
+ background:#101713;padding:22px;
+ border:1px solid #203328;border-radius:15px;
+}
+input{
+ width:100%;padding:15px;
+ background:#080c09;border:1px solid #294333;
+ color:white;border-radius:9px;margin:12px 0;
+}
+button{
+ background:#20e078;color:#06150b;
+ border:0;padding:14px;border-radius:9px;
+ font-weight:bold;cursor:pointer;
+}
+.mainbtn{width:100%}
+.actions{display:flex;gap:10px;margin:15px 0}
+.actions button{flex:1}
+textarea{
+ width:100%;height:400px;
+ background:#050907;color:#aaffc4;
+ border:1px solid #294333;border-radius:9px;
+ padding:15px;font-family:monospace;
+}
+#result{display:none;margin-top:20px}
+.status{margin-top:15px;color:#20e078;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>&lt;/&gt; LINK2HTML</header>
+
+<h1>Website Link to <span>HTML.</span></h1>
+<p>Paste a website link and extract its public HTML source code instantly.</p>
+
+<div class="panel">
+<label>WEBSITE URL</label>
+<input id="url" type="url"
+value="https://example.com"
+placeholder="https://example.com">
+
+<button class="mainbtn" onclick="extractHTML()">
+EXTRACT HTML
+</button>
+
+<div class="status" id="status"></div>
+
+<div id="result">
+<h3>Extracted HTML</h3>
+<div class="actions">
+<button onclick="copyHTML()">COPY CODE</button>
+<button onclick="downloadHTML()">DOWNLOAD HTML</button>
+</div>
+<textarea id="output" spellcheck="false"></textarea>
+</div>
+</div>
+
+</div>
+
+<script>
+async function extractHTML(){
+ const url=document.getElementById("url").value.trim();
+ const status=document.getElementById("status");
+ const result=document.getElementById("result");
+ const output=document.getElementById("output");
+
+ if(!url.startsWith("https://") && !url.startsWith("http://")){
+  status.textContent="Enter a valid website URL.";
+  return;
+ }
+
+ status.textContent="Extracting HTML...";
+ result.style.display="none";
+
+ try{
+  const response=await fetch("/api/extract",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({url:url})
+  });
+
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error || "Extraction failed");
+
+  output.value=data.html;
+  result.style.display="block";
+  status.textContent="HTML extracted successfully!";
+ }catch(error){
+  status.textContent="Extraction failed: "+error.message+
+  ". This tool needs its backend running.";
+ }
+}
+
+function copyHTML(){
+ const output=document.getElementById("output");
+ output.select();
+ navigator.clipboard.writeText(output.value)
+ .then(()=>alert("HTML copied!"))
+ .catch(()=>document.execCommand("copy"));
+}
+
+function downloadHTML(){
+ const code=document.getElementById("output").value;
+ const blob=new Blob([code],{type:"text/html"});
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(blob);
+ link.download="extracted.html";
+ link.click();
+ URL.revokeObjectURL(link.href);
+}
+</script>
+</body>
+</html>
